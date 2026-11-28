@@ -843,7 +843,7 @@ export default function RhythmApp() {
                 <section className="card phase-two-checklist">
                   <span className="eyebrow">
                     {shown <= 28
-                      ? "PHASE 2 · DAYS 16–28"
+                      ? `PHASE 2 · DAYS ${PHASE_TWO_START_DAY}–28`
                       : "PHASE 3 · DAYS 29–31"}
                   </span>
                   <h2>Your daily lifestyle checklist</h2>
