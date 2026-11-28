@@ -403,6 +403,28 @@ export default function RhythmApp() {
   const exp = store?.experiences.find(
     (e) => e.day === shown && (e.published || role === "admin"),
   );
+  const phaseTwoContent =
+    shown >= PHASE_TWO_START_DAY && shown <= 28
+      ? store?.experiences.find(
+          (experience) => experience.day === PHASE_TWO_START_DAY && experience.published,
+        )
+      : undefined;
+  const phaseTwoInfographic = phaseTwoContent?.infographic || "";
+  const [phaseTwoImage, setPhaseTwoImage] = useState({ reference: "", url: "" });
+  useEffect(() => {
+    let active = true;
+    if (phaseTwoInfographic) {
+      signedMedia(phaseTwoInfographic).then((url) => {
+        if (active) setPhaseTwoImage({ reference: phaseTwoInfographic, url });
+      });
+    } else {
+      setPhaseTwoImage({ reference: "", url: "" });
+    }
+    return () => {
+      active = false;
+    };
+  }, [phaseTwoInfographic]);
+
   const showGuidedExperience =
     shown < PHASE_TWO_START_DAY || (shown === PHASE_TWO_START_DAY && !!exp);
   useEffect(() => {
@@ -846,7 +868,21 @@ export default function RhythmApp() {
                       ? `PHASE 2 · DAYS ${PHASE_TWO_START_DAY}–28`
                       : "PHASE 3 · DAYS 29–31"}
                   </span>
-                  <h2>Your daily lifestyle checklist</h2>
+                  {phaseTwoContent?.title ? (
+                    <h2>{phaseTwoContent.title}</h2>
+                  ) : (
+                    <h2>Your daily lifestyle checklist</h2>
+                  )}
+                  {phaseTwoInfographic &&
+                    phaseTwoImage.reference === phaseTwoInfographic &&
+                    phaseTwoImage.url && (
+                      <img
+                        className="infographic"
+                        src={phaseTwoImage.url}
+                        alt={phaseTwoContent?.alt || "Phase 2 infographic"}
+                      />
+                    )}
+                  {phaseTwoContent?.title && <h3>Your daily lifestyle checklist</h3>}
                   <p>
                     Day {shown} · Your own record for today. Tick completed
                     steps or choose Skip. You can update this day later.
@@ -1632,6 +1668,12 @@ export default function RhythmApp() {
                         : "Draft"}
                     </span>
                   </div>
+                  {editing.day === PHASE_TWO_START_DAY && (
+                    <p>
+                      This published heading and infographic appear with the
+                      checklist on Days {PHASE_TWO_START_DAY}–28.
+                    </p>
+                  )}
                   <form
                     className="admin-form"
                     onSubmit={(e) => {
