@@ -1,3 +1,5 @@
+import { PHASE_TWO_START_DAY } from "./program.mjs";
+
 // Supplied program routine. Stable IDs are stored with each participant's day.
 export const phaseTwoGroups = [
   {
@@ -103,9 +105,9 @@ export const phaseTwoIds = phaseTwoGroups.flatMap((group) =>
 export function canSavePhaseTwo(day, today) {
   return (
     Number.isInteger(day) &&
-    day >= 16 &&
+    day >= PHASE_TWO_START_DAY &&
     day <= 31 &&
-    today >= 16 &&
+    today >= PHASE_TWO_START_DAY &&
     today <= 31 &&
     day <= today
   );

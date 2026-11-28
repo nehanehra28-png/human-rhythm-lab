@@ -65,7 +65,8 @@ test("same instant can unlock different local cohort days", () => {
 test("phase boundaries and review completion", () => {
   assert.equal(phase(0), "Not started");
   assert.equal(phase(14), "Daily experiences");
-  assert.equal(phase(15), "Daily experiences");
+  assert.equal(phase(14), "Daily experiences");
+  assert.equal(phase(15), "Nourish & notice");
   assert.equal(phase(16), "Nourish & notice");
   assert.equal(phase(28), "Nourish & notice");
   assert.equal(phase(29), "Phase 3 · Sustain your rhythm");

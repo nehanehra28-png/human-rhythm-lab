@@ -33,6 +33,7 @@ import {
   phase,
   average,
   completedWeeks,
+  PHASE_TWO_START_DAY,
 } from "../lib/program.mjs";
 import { supabase, databaseConfigurationBlocked } from "../lib/supabase";
 const commonTimezones = [
@@ -402,6 +403,8 @@ export default function RhythmApp() {
   const exp = store?.experiences.find(
     (e) => e.day === shown && (e.published || role === "admin"),
   );
+  const showGuidedExperience =
+    shown < PHASE_TWO_START_DAY || (shown === PHASE_TWO_START_DAY && !!exp);
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -747,10 +750,10 @@ export default function RhythmApp() {
                     <span>{Math.max(0, Math.min(31, day - 1))} of 31 days</span>
                   </div>
                   <div className="phase-steps">
-                    <span className={day <= 15 ? "selected" : ""}>
+                    <span className={day < PHASE_TWO_START_DAY ? "selected" : ""}>
                       01 · Experience
                     </span>
-                    <span className={day >= 16 && day <= 28 ? "selected" : ""}>
+                    <span className={day >= PHASE_TWO_START_DAY && day <= 28 ? "selected" : ""}>
                       02 · Nourish
                     </span>
                     <span className={day >= 29 ? "selected" : ""}>
@@ -820,11 +823,11 @@ export default function RhythmApp() {
                   </div>
                 ))}
               </div>
-              {day < 16 && (
+              {day < PHASE_TWO_START_DAY && (
                 <div className="callout">
                   <Lock size={18} />
                   <span>
-                    Phase 2 opens on your Day 16, after Phase 1 (Days 1–15).
+                    Phase 2 opens on your Day 15, after Phase 1 (Days 1–14).
                   </span>
                 </div>
               )}
@@ -832,11 +835,11 @@ export default function RhythmApp() {
                 <div className="callout">
                   <Lock size={18} />
                   <span>
-                    Phase 3 opens on your Day 29, after Phase 2 (Days 16–28).
+                    Phase 3 opens on your Day 29, after Phase 2 (Days 15–28).
                   </span>
                 </div>
               )}
-              {day >= 16 && shown >= 16 && shown <= 31 && (
+              {day >= PHASE_TWO_START_DAY && shown >= PHASE_TWO_START_DAY && shown <= 31 && (
                 <section className="card phase-two-checklist">
                   <span className="eyebrow">
                     {shown <= 28
@@ -931,11 +934,15 @@ export default function RhythmApp() {
               <div className="dashboard-grid">
                 <section
                   className="card experience"
-                  hidden={shown >= 16 && shown <= 31}
+                  hidden={
+                    shown >= PHASE_TWO_START_DAY &&
+                    shown <= 31 &&
+                    !showGuidedExperience
+                  }
                 >
                   <div className="card-top">
                     <span className="eyebrow">
-                      {shown <= 15
+                      {showGuidedExperience
                         ? `EXPERIENCE ${String(shown).padStart(2, "0")}`
                         : shown <= 28
                           ? "YOUR NOURISH PHASE"
@@ -946,7 +953,7 @@ export default function RhythmApp() {
                     </span>
                   </div>
                   <h2>
-                    {shown <= 15
+                    {showGuidedExperience
                       ? exp?.title || "Your next experience awaits"
                       : shown <= 28
                         ? "Nourish & notice"
@@ -992,7 +999,7 @@ export default function RhythmApp() {
                       </button>
                     ))}
                   </div>
-                  {shown <= 15 ? (
+                  {showGuidedExperience ? (
                     <>
                       {exp?.callout && (
                         <div className="callout">
@@ -1173,7 +1180,7 @@ export default function RhythmApp() {
                           <option>skipped</option>
                         </select>
                       </label>
-                      {shown >= 16 && shown <= 31 && (
+                      {shown >= PHASE_TWO_START_DAY && shown <= 31 && (
                         <label className="checkbox-row">
                           <input
                             type="checkbox"
@@ -1255,8 +1262,8 @@ export default function RhythmApp() {
               </div>
               <div className="program-phases">
                 {[
-                  "01 · Experience · Days 1–15",
-                  "02 · Nourish · Days 16–28",
+                  "01 · Experience · Days 1–14",
+                  "02 · Nourish · Days 15–28",
                   "03 · Sustain · Days 29–31",
                 ].map((t) => (
                   <div className="card" key={t}>
@@ -1278,7 +1285,7 @@ export default function RhythmApp() {
                   >
                     <span>DAY {String(n).padStart(2, "0")}</span>
                     <strong>
-                      {n <= 15
+                      {n < PHASE_TWO_START_DAY
                         ? store.experiences.find(
                             (e) => e.day === n && e.published,
                           )?.title || "Experience coming soon"

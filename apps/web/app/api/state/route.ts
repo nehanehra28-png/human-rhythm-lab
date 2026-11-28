@@ -14,6 +14,7 @@ import {
 import {
   latestCheckin,
   participantDay,
+  PHASE_TWO_START_DAY,
   dateInZone,
 } from "../../../lib/program.mjs";
 export const dynamic = "force-dynamic";
@@ -64,7 +65,7 @@ export async function GET(req: NextRequest) {
         .eq("user_id", user.id)
         .eq("cohort_id", m.cohort_id)
         .order("created_at", { ascending: false }),
-      today >= 16
+      today >= PHASE_TWO_START_DAY
         ? db
             .from("phase_two_checks")
             .select("day,items")

@@ -9,7 +9,7 @@ Updated 27 October 2026. Deny by default: an operation requires both an explicit
 | `/` (only app page; Dashboard, Experience, Reflections, Account and admin are client views) | Public sign-in shell and static branding; personal data only after verified membership | Page contains no server-rendered participant data. Every data request verifies the bearer token with Supabase `getUser`, loads that user's membership, validates participant/admin role, then applies RLS. Production has no sample-data fallback. |
 | `GET /api/state` | Member's own cohort, own records; participant published/unlocked experiences; cohort admin can read drafts and cohort score summaries | User/cohort predicates plus RLS. Admin summary RPC authorizes exact cohort and returns only scores, response and timestamp, never notes/history/habits/diet. |
 | `POST /api/state`: `checkin`, `checkinEntry` | Member's own available Days 1–31 while program active | Same origin, verified membership, validated values/day; invoker RPC derives `auth.uid()` and RLS enforces ownership/schedule. |
-| `POST /api/state`: `phaseTwoChecklist` | Own available Days 16–31 while program active | Server derives user/cohort; validates day and checklist values; RLS repeats ownership/schedule checks. |
+| `POST /api/state`: `phaseTwoChecklist` | Own available Days 15–31 while program active | Server derives user/cohort; validates day and checklist values; RLS repeats ownership/schedule checks. |
 | `POST /api/state`: `timezone` | Own timezone only | Server user/cohort predicates, column grant, ownership policy and database timezone validation. |
 | `POST /api/state`: `feedback` | Own closing feedback from Day 29 | Server identity and day check; ownership and day policy. |
 | `POST /api/state`: `experience`, `settings` | Admin's own cohort only | Server admin check and cohort scope, column/value allowlists, admin RLS. |
@@ -32,7 +32,7 @@ All nine tables have RLS enabled in migrations. Anonymous clients have no grants
 | `public.checkins` | Own records in own cohort | Own available days while current day is 1–31 | Own records only through table access. Cohort scores/completion via authorized `cohort_progress` RPC only; no habits, diet or notes and no changes to others. |
 | `public.private_notes` | Own only | Own available days while current day is 1–31; linked check-in required | Own notes only; never other participants' notes |
 | `public.checkin_entries` | Own only | Append own available days while program active; no edit/delete | Own history only; never participants' private history |
-| `public.phase_two_checks` | Own only from personal Day 16 | Own available days 16–31 while program active | Own checklist only; no access to participants' item records |
+| `public.phase_two_checks` | Own only from personal Day 15 | Own available days 15–31 while program active | Own checklist only; no access to participants' item records |
 | `public.feedback` | Own only | Own insert/update from Day 29 | Own only; no participant feedback access |
 | `public.reviews` | Own only | None | Own only. Cron writes; authorized admin retry uses server service role scoped to cohort and failed status. |
 

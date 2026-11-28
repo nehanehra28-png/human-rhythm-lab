@@ -5,9 +5,13 @@ import {
   validPhaseTwoItems,
   phaseTwoIds,
 } from "../lib/phase-two.mjs";
-test("Phase 2 and 3 only save unlocked days 16–31 during the personal program", () => {
+test("Phase 2 and 3 only save unlocked days 15–31 during the personal program", () => {
   for (const [day, today, expected] of [
-    [15, 15, false],
+    [14, 15, false],
+    [15, 14, false],
+    [15, 15, true],
+    [15, 31, true],
+    [15, 32, false],
     [16, 15, false],
     [16, 16, true],
     [17, 16, false],
