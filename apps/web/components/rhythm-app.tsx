@@ -1,5 +1,5 @@
 "use client";
-import { phaseTwoGroups } from "../lib/phase-two.mjs";
+import { phaseTwoGroups, phaseTwoIds } from "../lib/phase-two.mjs";
 import { mediaBlocksSave } from "../lib/media-upload.mjs";
 import { useEffect, useState } from "react";
 import {
@@ -411,6 +411,14 @@ export default function RhythmApp() {
             )
           : undefined)
       : undefined;
+  const checklistItems =
+    store?.phaseTwoChecks?.find((row) => row.day === shown)?.items ?? {};
+  const completedChecklistItems = phaseTwoIds.filter(
+    (id) => checklistItems[id] === "done",
+  ).length;
+  const checklistPercent = Math.round(
+    (completedChecklistItems / phaseTwoIds.length) * 100,
+  );
   const videoReference = exp?.video || "";
   const imageReference = (phaseContent ?? exp)?.infographic || "";
   const [resolvedMedia, setResolvedMedia] = useState({
@@ -905,13 +913,10 @@ export default function RhythmApp() {
                         {group.title} · {group.time}
                       </legend>
                       {group.items.map((item) => {
-                        const items =
-                          store.phaseTwoChecks?.find((row) => row.day === shown)
-                            ?.items || {};
                         const save = (
                           status: "done" | "skipped" | undefined,
                         ) => {
-                          const nextItems = { ...items };
+                          const nextItems = { ...checklistItems };
                           if (status) nextItems[item.id] = status;
                           else delete nextItems[item.id];
                           mutate(
@@ -933,7 +938,7 @@ export default function RhythmApp() {
                             <label>
                               <input
                                 type="checkbox"
-                                checked={items[item.id] === "done"}
+                                checked={checklistItems[item.id] === "done"}
                                 onChange={(event) =>
                                   save(
                                     event.target.checked ? "done" : undefined,
@@ -950,16 +955,16 @@ export default function RhythmApp() {
                               aria-label={
                                 "Skip " + item.label + " — " + group.title
                               }
-                              aria-pressed={items[item.id] === "skipped"}
+                              aria-pressed={checklistItems[item.id] === "skipped"}
                               onClick={() =>
                                 save(
-                                  items[item.id] === "skipped"
+                                  checklistItems[item.id] === "skipped"
                                     ? undefined
                                     : "skipped",
                                 )
                               }
                             >
-                              {items[item.id] === "skipped"
+                              {checklistItems[item.id] === "skipped"
                                 ? "Skipped"
                                 : "Skip"}
                             </button>
@@ -968,6 +973,14 @@ export default function RhythmApp() {
                       })}
                     </fieldset>
                   ))}
+                  {shown <= 28 && (
+                    <p className="body-copy" role="status">
+                      <strong>
+                        {completedChecklistItems} of {phaseTwoIds.length} items done
+                        {" · "}{checklistPercent}% complete
+                      </strong>
+                    </p>
+                  )}
                 </section>
               )}
               <div className="dashboard-grid">
