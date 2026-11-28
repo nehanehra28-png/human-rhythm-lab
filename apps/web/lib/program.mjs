@@ -21,6 +21,7 @@ export function participantDay(startedAt, timezone, now = new Date()) {
   return programDay(dateInZone(new Date(startedAt), timezone), timezone, now);
 }
 export const PHASE_TWO_START_DAY = 15;
+export const PROGRAM_LAST_DAY = 31;
 
 export function phase(day) {
   return day < 1
@@ -29,7 +30,7 @@ export function phase(day) {
       ? "Daily experiences"
       : day <= 28
         ? "Nourish & notice"
-        : day <= 31
+        : day <= PROGRAM_LAST_DAY
           ? "Phase 3 · Sustain your rhythm"
           : "Program complete";
 }

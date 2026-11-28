@@ -15,6 +15,7 @@ import {
   latestCheckin,
   participantDay,
   PHASE_TWO_START_DAY,
+  PROGRAM_LAST_DAY,
   dateInZone,
 } from "../../../lib/program.mjs";
 export const dynamic = "force-dynamic";
@@ -240,7 +241,7 @@ export async function POST(req: NextRequest) {
       if (
         !Number.isInteger(p.day) ||
         p.day < 1 ||
-        p.day > 15 ||
+        p.day > PROGRAM_LAST_DAY ||
         typeof p.published !== "boolean"
       )
         throw Error("Invalid experience.");

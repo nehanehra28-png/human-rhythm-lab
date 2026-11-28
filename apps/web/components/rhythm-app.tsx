@@ -34,6 +34,7 @@ import {
   average,
   completedWeeks,
   PHASE_TWO_START_DAY,
+  PROGRAM_LAST_DAY,
 } from "../lib/program.mjs";
 import { supabase, databaseConfigurationBlocked } from "../lib/supabase";
 const commonTimezones = [
@@ -398,50 +399,42 @@ export default function RhythmApp() {
     }
     return /^https:\/\//.test(url) ? url : "";
   }
-  const [videoUrl, setVideoUrl] = useState(""),
-    [imageUrl, setImageUrl] = useState("");
   const exp = store?.experiences.find(
     (e) => e.day === shown && (e.published || role === "admin"),
   );
-  const phaseTwoContent =
-    shown >= PHASE_TWO_START_DAY && shown <= 28
-      ? store?.experiences.find(
-          (experience) => experience.day === PHASE_TWO_START_DAY && experience.published,
-        )
+  const phaseContent =
+    shown >= PHASE_TWO_START_DAY && shown <= PROGRAM_LAST_DAY
+      ? exp ??
+        (shown <= 28
+          ? store?.experiences.find(
+              (e) => e.day === PHASE_TWO_START_DAY && e.published,
+            )
+          : undefined)
       : undefined;
-  const phaseTwoInfographic = phaseTwoContent?.infographic || "";
-  const [phaseTwoImage, setPhaseTwoImage] = useState({ reference: "", url: "" });
-  useEffect(() => {
-    let active = true;
-    if (phaseTwoInfographic) {
-      signedMedia(phaseTwoInfographic).then((url) => {
-        if (active) setPhaseTwoImage({ reference: phaseTwoInfographic, url });
-      });
-    } else {
-      setPhaseTwoImage({ reference: "", url: "" });
-    }
-    return () => {
-      active = false;
-    };
-  }, [phaseTwoInfographic]);
-
+  const videoReference = exp?.video || "";
+  const imageReference = (phaseContent ?? exp)?.infographic || "";
+  const [resolvedMedia, setResolvedMedia] = useState({
+    videoReference: "",
+    imageReference: "",
+    videoUrl: "",
+    imageUrl: "",
+  });
+  const videoUrl = resolvedMedia.videoReference === videoReference ? resolvedMedia.videoUrl : "";
+  const imageUrl = resolvedMedia.imageReference === imageReference ? resolvedMedia.imageUrl : "";
   const showGuidedExperience =
     shown < PHASE_TWO_START_DAY || (shown === PHASE_TWO_START_DAY && !!exp);
   useEffect(() => {
     let active = true;
-    Promise.all([
-      signedMedia(exp?.video || ""),
-      signedMedia(exp?.infographic || ""),
-    ]).then(([v, i]) => {
-      if (active) {
-        setVideoUrl(v);
-        setImageUrl(i);
-      }
-    });
+    Promise.all([signedMedia(videoReference), signedMedia(imageReference)]).then(
+      ([videoUrl, imageUrl]) => {
+        if (active)
+          setResolvedMedia({ videoReference, imageReference, videoUrl, imageUrl });
+      },
+    );
     return () => {
       active = false;
     };
-  }, [exp?.video, exp?.infographic]);
+  }, [videoReference, imageReference]);
   function navigate(v: View) {
     if (busy) return;
     if (v === "admin" && store && !Object.values(uploadStatuses).some(
@@ -868,21 +861,31 @@ export default function RhythmApp() {
                       ? `PHASE 2 · DAYS ${PHASE_TWO_START_DAY}–28`
                       : "PHASE 3 · DAYS 29–31"}
                   </span>
-                  {phaseTwoContent?.title ? (
-                    <h2>{phaseTwoContent.title}</h2>
-                  ) : (
-                    <h2>Your daily lifestyle checklist</h2>
-                  )}
-                  {phaseTwoInfographic &&
-                    phaseTwoImage.reference === phaseTwoInfographic &&
-                    phaseTwoImage.url && (
-                      <img
-                        className="infographic"
-                        src={phaseTwoImage.url}
-                        alt={phaseTwoContent?.alt || "Phase 2 infographic"}
+                  <h2>{phaseContent?.title || "Your daily lifestyle checklist"}</h2>
+                  {exp?.subtitle && <p>{exp.subtitle}</p>}
+                  {videoUrl && (
+                    <div className="media-preview">
+                      <video
+                        controls
+                        src={videoUrl}
+                        aria-label="Experience video"
                       />
-                    )}
-                  {phaseTwoContent?.title && <h3>Your daily lifestyle checklist</h3>}
+                    </div>
+                  )}
+                  {exp?.transcript && (
+                    <details>
+                      <summary>Video transcript</summary>
+                      <p className="body-copy">{exp.transcript}</p>
+                    </details>
+                  )}
+                  {imageUrl && (
+                    <img
+                      className="infographic"
+                      src={imageUrl}
+                      alt={phaseContent?.alt || "Experience infographic"}
+                    />
+                  )}
+                  {phaseContent?.title && <h3>Your daily lifestyle checklist</h3>}
                   <p>
                     Day {shown} · Your own record for today. Tick completed
                     steps or choose Skip. You can update this day later.
@@ -999,27 +1002,29 @@ export default function RhythmApp() {
                     {exp?.subtitle ||
                       "Your program team will share the content here."}
                   </p>
-                  <div className="media-preview">
-                    {videoUrl ? (
-                      <video
-                        controls
-                        src={videoUrl}
-                        aria-label="Experience video"
-                      />
-                    ) : (
-                      <>
-                        <div className="media-art">
-                          <Wind size={50} strokeWidth={1} />
-                        </div>
-                        <span>Make space for a small pause.</span>
-                        <small>
-                          {exp
-                            ? "Video will appear when added by your admin."
-                            : "Content has not been published yet."}
-                        </small>
-                      </>
-                    )}
-                  </div>
+                  {shown < PHASE_TWO_START_DAY && (
+                    <div className="media-preview">
+                      {videoUrl ? (
+                        <video
+                          controls
+                          src={videoUrl}
+                          aria-label="Experience video"
+                        />
+                      ) : (
+                        <>
+                          <div className="media-art">
+                            <Wind size={50} strokeWidth={1} />
+                          </div>
+                          <span>Make space for a small pause.</span>
+                          <small>
+                            {exp
+                              ? "Video will appear when added by your admin."
+                              : "Content has not been published yet."}
+                          </small>
+                        </>
+                      )}
+                    </div>
+                  )}
                   <div className="tabs">
                     {["instructions", "infographic", "why"].map((t) => (
                       <button
@@ -1072,7 +1077,7 @@ export default function RhythmApp() {
                           Your infographic will appear here once uploaded.
                         </div>
                       )}
-                      {exp?.transcript && (
+                      {shown < PHASE_TWO_START_DAY && exp?.transcript && (
                         <details>
                           <summary>Video transcript</summary>
                           <p className="body-copy">{exp.transcript}</p>
@@ -1321,13 +1326,13 @@ export default function RhythmApp() {
                   >
                     <span>DAY {String(n).padStart(2, "0")}</span>
                     <strong>
-                      {n < PHASE_TWO_START_DAY
-                        ? store.experiences.find(
-                            (e) => e.day === n && e.published,
-                          )?.title || "Experience coming soon"
-                        : n <= 28
-                          ? "Nourish & notice"
-                          : "Sustain your rhythm"}
+                      {store.experiences.find((e) => e.day === n && e.published)
+                        ?.title ||
+                        (n < PHASE_TWO_START_DAY
+                          ? "Experience coming soon"
+                          : n <= 28
+                            ? "Nourish & notice"
+                            : "Sustain your rhythm")}
                     </strong>
                     <small>
                       {n > day ? (
@@ -1654,9 +1659,11 @@ export default function RhythmApp() {
                       }}
                       value={editing.day}
                     >
-                      {Array.from({ length: 15 }, (_, i) => (
+                      {Array.from({ length: PROGRAM_LAST_DAY }, (_, i) => (
                         <option key={i} value={i + 1}>
                           Day {i + 1}
+                          {i + 1 >= PHASE_TWO_START_DAY &&
+                            (i + 1 <= 28 ? " · Phase 2" : " · Phase 3")}
                         </option>
                       ))}
                     </select>
@@ -1670,8 +1677,8 @@ export default function RhythmApp() {
                   </div>
                   {editing.day === PHASE_TWO_START_DAY && (
                     <p>
-                      This published heading and infographic appear with the
-                      checklist on Days {PHASE_TWO_START_DAY}–28.
+                      This published heading and infographic are also used on
+                      Phase 2 days without a published entry of their own.
                     </p>
                   )}
                   <form
